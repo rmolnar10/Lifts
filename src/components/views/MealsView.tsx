@@ -5,6 +5,7 @@ import { loadMealDays, saveMealChecks } from "@/lib/data";
 import {
   EXTRA_PRESETS,
   addExtra,
+  isFreeDay,
   isWeekend,
   localToday,
   mealTotals,
@@ -97,6 +98,7 @@ export default function MealsView({ setError }: { setError: (error: string | nul
   const target = targetForDay(plan, day);
   const weekend = Boolean(plan.target.weekend) && isWeekend(day);
   const left = target.kcal - totals.kcal;
+  const free = isFreeDay(plan, day);
 
   async function save(next: string[], nextPlan: MealPlan) {
     if (!days) return;
@@ -140,6 +142,13 @@ export default function MealsView({ setError }: { setError: (error: string | nul
         </div>
       </div>
 
+      {free ? (
+        <p className="muted" style={{ marginBottom: 0 }}>
+          Free day. Weekends aren&apos;t tracked: no counting, no step goal. Get some protein in if it&apos;s easy.
+          Back to {target.kcal.toLocaleString()} kcal and 12k steps on Monday.
+        </p>
+      ) : (
+      <>
       <ul className="meal-list" style={{ marginTop: 10 }}>
         {plan.items.map((item) => {
           const on = checked.includes(item.id);
@@ -211,6 +220,8 @@ export default function MealsView({ setError }: { setError: (error: string | nul
           "Past days keep the meals they were ticked against."
         )}
       </p>
+      </>
+      )}
     </div>
   );
 }

@@ -127,7 +127,7 @@ ol.steps{margin:0;padding-left:20px;display:grid;gap:6px;max-width:72ch}
     <fieldset>
       <legend>Daily target</legend>
       <div class="seg" id="targetSeg" role="group" aria-label="Daily target">
-        <button type="button" data-t="cut">Cut · 1,900 every day</button>
+        <button type="button" data-t="cut">Cut · 1,900 weekdays</button>
         <button type="button" data-t="p2">Phase 2 · 2,900</button>
       </div>
       <p class="hint" id="targetHint"></p>
@@ -273,7 +273,7 @@ ol.steps{margin:0;padding-left:20px;display:grid;gap:6px;max-width:72ch}
   <h2>Where the numbers come from</h2>
   <div class="prose">
     <p>Your fixed foods are your confirmed day from 16 November 2026: oats, whey and the Musashi bar use their labels, chia and flax use USDA values, and the plain meats use USDA FoodData Central SR Legacy records read through a mirror site. Peanut butter is the standard USDA value for natural smooth (about 597 kcal/100 g). The Uncrustable and olive oil are gone from the day. Sauce macros are calculations from ingredient lists using standard label values (appendix below); treat them as ±10% and check them against the labels you buy.</p>
-    <p>Daily targets come from your <a href="https://claude.ai/code/artifact/d8f3e9cd-86e2-492f-a0f0-7c0fee166dce" target="_blank" rel="noopener">Lean Gain Nutrition Plan</a>, updated 16 November 2026: the cut is 1,900 kcal every day (about 13,300 a week), weekends and drinks included, with at least 180 g protein, until your waist is 33 in. Phase 2 is 2,900 kcal (160 P / 80 F / 385 C).</p>
+    <p>Daily targets come from your <a href="https://claude.ai/code/artifact/d8f3e9cd-86e2-492f-a0f0-7c0fee166dce" target="_blank" rel="noopener">Lean Gain Nutrition Plan</a>, updated 15 December 2026: the cut is 1,900 kcal Monday to Friday, drinks included, with at least 180 g protein and 12k steps a day; Saturday and Sunday are free, untracked days. It runs about 8 weeks, to a waist of about 33.5 to 34 in. Phase 2 is 2,900 kcal (160 P / 80 F / 385 C).</p>
   </div>
   <div class="tbl"><table id="fixedTable"></table></div>
   <h3>Appendix: sauce ingredient values</h3>
@@ -371,7 +371,7 @@ const VEG = [
 ];
 
 const TARGETS = {
-  /* The cut: 1,900 every day, weekends and drinks included, until the waist is 33 in. */
+  /* The cut: 1,900 Monday to Friday, drinks included; weekends are free and untracked. */
   cut:{label:"Cut", k:1900, p:180, f:55, c:190, fb:30},
   p2:{label:"Phase 2 lean gain", k:2900, p:160, f:80, c:385, fb:40}
 };
@@ -536,7 +536,7 @@ function update(){
   const r = solve(S), T = r.T;
   const td = todayMacros(), tk = Math.round(td.k);
   $("targetHint").textContent = S.target==="cut"
-    ? `${fmt(T.k)} kcal and at least ${T.p} g protein every day, weekends included, until your waist is 33 in. Beer and extras count inside the ${fmt(T.k)}. The dinner rice fills what's left, so a saucier chicken or an evening snack comes out of the rice.`
+    ? `${fmt(T.k)} kcal and at least ${T.p} g protein Monday to Friday, with 12k steps. Saturday and Sunday are free: no counting. Beer and extras on weekdays count inside the ${fmt(T.k)}. The dinner rice fills what's left, so a saucier chicken or an evening snack comes out of the rice.`
     : `Lean gain at ${fmt(T.k)} kcal. Your usual day is ${fmt(tk)} kcal, so the rice fills the other ${fmt(T.k - tk)}. Add a carb to the turkey meal to split it.`;
 
   // carb output
@@ -607,7 +607,7 @@ function saveChecklistPlan(all, T){
     kcal:Math.round(g.rows.reduce((a,x)=>a+x.k,0)),
     protein:Math.round(g.rows.reduce((a,x)=>a+x.p,0))
   }));
-  const target = {label:T.label, kcal:Math.round(T.k), protein:Math.round(T.p)};
+  const target = {label:T.label, kcal:Math.round(T.k), protein:Math.round(T.p), ...(S.target==="cut"?{weekendFree:true}:{})};
   try{
     // Only a real change gets a new timestamp, so just opening this page doesn't
     // outrank a newer pick saved from another device.

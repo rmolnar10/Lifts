@@ -27,6 +27,8 @@ export interface MealPlan {
   target: MealTarget & {
     /** Saturday and Sunday ceiling for the same meals, when the phase has one. */
     weekend?: MealTarget;
+    /** Saturday and Sunday are free days: not tracked at all (the cut from 2026-12-15). */
+    weekendFree?: boolean;
   };
   items: MealItem[];
 }
@@ -51,12 +53,13 @@ export const PLAN_EPOCH = "2026-11-16T00:00:00.000Z";
  * Ryan's cut day (confirmed 2026-11-16), exactly as the switcher builds it with
  * its defaults: plain chicken with 75 g dry rice (trimmed from 92 g so the day
  * lands on 1,900), 4 oz turkey with broccoli, two 35 kcal rice cakes. 1,900 kcal
- * and 191 g protein against 1,900 / 180 every day, weekends and drinks included. Used until the switcher has been opened.
+ * and 191 g protein against 1,900 / 180 Monday to Friday, drinks included; since
+ * 2026-12-15 Saturday and Sunday are free, untracked days. Used until the switcher has been opened.
  */
 export const DEFAULT_PLAN: MealPlan = {
   v: 1,
   at: PLAN_EPOCH,
-  target: { label: "Cut", kcal: 1900, protein: 180 },
+  target: { label: "Cut", kcal: 1900, protein: 180, weekendFree: true },
   items: [
     {
       id: "breakfast",
@@ -93,7 +96,7 @@ export const DEFAULT_PLAN: MealPlan = {
 
 /**
  * One-tap evening snacks, drinks and extras, with typical label calories. On the
- * cut they all count inside the 1,900; about 27 g less dry rice pays for 100 kcal.
+ * cut they all count inside the weekday 1,900; about 27 g less dry rice pays for 100 kcal.
  */
 export const EXTRA_PRESETS: { label: string; kcal: number; protein: number }[] = [
   { label: "Greek yogurt", kcal: 100, protein: 17 },
@@ -109,6 +112,14 @@ export const EXTRA_PRESETS: { label: string; kcal: number; protein: number }[] =
 export function isWeekend(day: string): boolean {
   const weekday = new Date(`${day}T12:00:00`).getDay();
   return weekday === 0 || weekday === 6;
+}
+
+/**
+ * Whether a day is a free, untracked weekend day. Plans the switcher saved before
+ * 2026-12-15 lack the flag, but every cut plan now has free weekends.
+ */
+export function isFreeDay(plan: MealPlan, day: string): boolean {
+  return isWeekend(day) && (plan.target.weekendFree ?? plan.target.label === "Cut");
 }
 
 /** The target a day is held to: the weekend ceiling on Saturday and Sunday when the plan has one. */
