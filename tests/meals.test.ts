@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_PLAN,
   addExtra,
+  isFreeDay,
   isWeekend,
   localToday,
   mealTotals,
@@ -19,14 +20,26 @@ const plan = (at: string, dinnerKcal: number): MealPlan => ({
 });
 
 describe("meal checklist", () => {
-  it("the default plan is Ryan's confirmed cut day against 1,900 every day", () => {
+  it("the default plan is Ryan's confirmed cut day against 1,900 on weekdays", () => {
     const all = mealTotals(DEFAULT_PLAN, DEFAULT_PLAN.items.map((i) => i.id));
     expect(all).toEqual({ kcal: 1900, protein: 191, done: 5 });
-    expect(DEFAULT_PLAN.target).toEqual({ label: "Cut", kcal: 1900, protein: 180 });
+    expect(DEFAULT_PLAN.target).toEqual({ label: "Cut", kcal: 1900, protein: 180, weekendFree: true });
     expect(DEFAULT_PLAN.items.map((i) => i.id)).not.toContain("uncrustable");
     expect(DEFAULT_PLAN.items.map((i) => i.id)).not.toContain("oil");
-    // The cut has no weekend ceiling: Saturday is 1,900 like any other day.
+    // The cut has no weekend ceiling: Saturday and Sunday are free, untracked days.
     expect(targetForDay(DEFAULT_PLAN, "2026-11-21").kcal).toBe(1900);
+  });
+
+  it("weekends are free days on the cut, weekdays are not", () => {
+    expect(isFreeDay(DEFAULT_PLAN, "2026-12-19")).toBe(true); // Saturday
+    expect(isFreeDay(DEFAULT_PLAN, "2026-12-20")).toBe(true); // Sunday
+    expect(isFreeDay(DEFAULT_PLAN, "2026-12-18")).toBe(false); // Friday
+    // A cut plan the switcher saved before the flag existed gets free weekends too.
+    const older: MealPlan = { ...DEFAULT_PLAN, target: { label: "Cut", kcal: 1900, protein: 180 } };
+    expect(isFreeDay(older, "2026-12-19")).toBe(true);
+    // Phase 2 and the old Phase 1 plans keep tracking weekends.
+    const p2: MealPlan = { ...DEFAULT_PLAN, target: { label: "Phase 2", kcal: 2900, protein: 160 } };
+    expect(isFreeDay(p2, "2026-12-19")).toBe(false);
   });
 
   it("an old plan's weekend ceiling still applies to the days it was saved on", () => {
